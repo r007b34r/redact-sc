@@ -16,5 +16,13 @@ jobs:
       - uses: jdx/mise-action@v2
       - name: Install deps
         run: mise run setup
+      - name: Fetch base font (Noto Sans SC, OFL)
+        run: |
+          mkdir -p assets
+          curl -fsSL -o assets/NotoSansSC-Regular.ttf "https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FnYw.ttf"
+      - name: Fetch pii-bench-zh cache
+        run: |
+          mkdir -p build/pii-bench-zh
+          curl -fsSL -o build/pii-bench-zh/pii_bench_zh.jsonl "https://huggingface.co/datasets/wangyongshan/pii-bench-zh/resolve/main/data/pii_bench_zh.jsonl"
       - name: Verify
         run: mise run verify
