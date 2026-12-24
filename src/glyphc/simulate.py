@@ -14,7 +14,7 @@ def find_spans(text: str, patterns: list[Pattern]) -> list[tuple[int, int, str]]
     buf = list(text)
     spans: list[tuple[int, int, str]] = []
     for pat in patterns:
-        variants = pat.sequences()
+        variants = sorted(pat.sequences(), key=len, reverse=True)
         i = 0
         while i < len(buf):
             hit = None

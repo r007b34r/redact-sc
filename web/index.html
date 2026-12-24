@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>redact-sc demo</title>
+<style>
+  @font-face { font-family: "Redact Sans SC"; src: url("./RedactSansSC.ttf") format("truetype"); }
+  body { font: 16px/1.7 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
+  textarea { width: 100%; height: 14rem; padding: .8rem; font-family: "Redact Sans SC", monospace; font-size: 16px; }
+  textarea.off { font-family: monospace; }
+  code { background: #f2f2f2; padding: 0 .2em; }
+</style>
+</head>
+<body>
+<h1>redact-sc</h1>
+<p>下面输入框装的是 <code>Redact Sans SC</code>。输入或粘贴手机号、身份证、银行卡、日期、地址等，排版引擎当场画成黑块。切到普通字体会看到原文仍在——这是视觉层，不是脱敏。</p>
+<label><input type="checkbox" id="toggle"> 换成普通字体（看原文）</label>
+<textarea id="t">客户张三 电话 13800138000 身份证 110101199001011234 银行卡 6222021234567890123 地址：北京市朝阳区建国路88号</textarea>
+<script>
+  const t = document.getElementById("t");
+  document.getElementById("toggle").onchange = (e) => t.classList.toggle("off", e.target.checked);
+</script>
+</body>
+</html>

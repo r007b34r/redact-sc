@@ -38,7 +38,13 @@ PATTERNS: list[Pattern] = [
     # P1 字段式姓名：姓名：张三 (2-4 个汉字)，整段涂黑
     Pattern(
         "field_name",
-        "(?:姓名|联系人|收件人)[:：\\s]?[\\u4e00-\\u9fff]{2,4}",
+        "(?:姓名|联系人|收件人|收货人|联系人姓名)[:：\\s]?[\\u4e00-\\u9fff]{2,4}",
+        boundary=True,
+    ),
+    # P1 字段式地址：地址：北京市朝阳区建国路88号
+    Pattern(
+        "field_address",
+        "(?:地址|住址|收货地址|邮寄地址)[:：\\s]?[\\u4e00-\\u9fff0-9A-Za-z#\\-]{2,12}",
         boundary=True,
     ),
 ]

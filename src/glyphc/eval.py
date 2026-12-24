@@ -33,6 +33,7 @@ LABELLED: list[tuple[str, str, list[tuple[int, int]]]] = [
     # negatives: must stay clean
     ("negative", "138001380001", []),
     ("negative", "订单号A1234567890123456X", [(3, 21)]),
+    ("address", "地址：北京市朝阳区建国路88号", [(0, 15)]),
     ("negative", "邮箱 alice@example.com", []),
 ]
 

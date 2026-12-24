@@ -19,7 +19,7 @@ from fontTools.ttLib.tables._g_l_y_f import Glyph
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "assets" / "NotoSansSC-Regular.ttf"
 FULLWIDTH = "０１２３４５６７８９＋－．／：；（）"
-DEFAULT_CJK = "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮"
+DEFAULT_CJK = "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮北京市朝阳建国街88收货寄"
 
 
 def subset_base(dst: Path, extra_cjk: str) -> None:
@@ -29,7 +29,9 @@ def subset_base(dst: Path, extra_cjk: str) -> None:
     opts.layout_features = ["*"]
     opts.notdef_outline = True
     opts.glyph_names = True
-    if dst.exists() and dst.stat().st_mtime >= BASE.stat().st_mtime:
+    stamp = dst.with_suffix(".stamp")
+    want = f"{BASE.stat().st_mtime_ns}:{extra_cjk}"
+    if dst.exists() and stamp.exists() and stamp.read_text() == want:
         return
     font = subset.load_font(str(BASE), opts)
     sub = subset.Subsetter(opts)
@@ -38,6 +40,7 @@ def subset_base(dst: Path, extra_cjk: str) -> None:
     sub.populate(unicodes=unicodes)
     sub.subset(font)
     subset.save_font(font, str(dst), opts)
+    stamp.write_text(want)
 
 
 def add_block_glyph(font: TTFont, name: str, advance: int) -> None:
@@ -113,7 +116,7 @@ def build(
 
     # collect every glyph that can appear in a painted position, group by width
     painted: set[str] = set()
-    rendered: list[tuple[str, list[str]]] = []  # (pattern name, list of class tokens)
+    rendered: list[tuple[str, list[list[str]]]] = []  # (pattern name, list of class-token sequences)
     for pat in patterns:
         variants = []
         for seq in pat.sequences():
@@ -150,19 +153,24 @@ def build(
     body.append("} paint;")
     body.append("")
 
-    # one lookup per variant: ignore rules are lookup-wide, so a shorter
-    # variant inside the same lookup would block longer ones at the same spot
+    # group variants by length inside a pattern: same-length variants share a
+    # lookup safely (their ignore sequences are exact), different lengths must
+    # not (a shorter variant's lookahead ignore would block longer ones)
     lookup_names: list[str] = []
     for name, variants in rendered:
-        for k, tokens in enumerate(sorted(variants, key=len, reverse=True)):
+        by_len: dict[int, list[list[str]]] = {}
+        for tokens in variants:
+            by_len.setdefault(len(tokens), []).append(tokens)
+        for k, length in enumerate(sorted(by_len, reverse=True)):
             lname = f"pat_{name}_{k}"
             lookup_names.append(lname)
             body.append(f"lookup {lname} {{")
-            marked = " ".join(f"{t}' lookup paint" for t in tokens)
-            bare = " ".join(f"{t}'" for t in tokens)
-            body.append(f"  ignore sub {alnum_cls} {bare};")
-            body.append(f"  ignore sub {bare} {alnum_cls};")
-            body.append(f"  sub {marked};")
+            for tokens in by_len[length]:
+                marked = " ".join(f"{t}' lookup paint" for t in tokens)
+                bare = " ".join(f"{t}'" for t in tokens)
+                body.append(f"  ignore sub {alnum_cls} {bare};")
+                body.append(f"  ignore sub {bare} {alnum_cls};")
+                body.append(f"  sub {marked};")
             body.append(f"}} {lname};")
             body.append("")
 
