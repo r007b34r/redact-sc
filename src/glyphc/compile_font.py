@@ -283,6 +283,9 @@ def build(
     fea = "\n".join(head + writer.lines + ["", *body, *gdef, *feature, ""])
     fea_path = out.with_suffix(".fea")
     fea_path.write_text(fea)
+    for t in ("vmtx", "vhea"):
+        if t in font:
+            del font[t]
     rename(font, family, ps)
     font["glyf"].glyphOrder = font.getGlyphOrder()
     addOpenTypeFeatures(font, str(fea_path))
