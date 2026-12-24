@@ -35,9 +35,9 @@
 
 | 假设 | 影响 | 验证 |
 |---|---|---|
-| HarfBuzz 上下文长度上限 ≥ 64 | 直接匹配 11–19 位串 | hb-shape 逐级加长 |
-| 单 lookup 左→右级联 | 字段值无界传播要不要多轮 pass | 最小字体实测 |
-| CoreText/DirectWrite 支持 IgnoreBaseGlyphs + lookuprecord | 桌面端能否用 | Safari/TextEdit/Word 比对 |
+| ~~HarfBuzz 上下文长度上限 ≥ 64~~ 实测 input ≤64，backtrack/lookahead >512 | 直接匹配 11–19 位串安全 | 通过 |
+| ~~单 lookup 级联~~ 实测前向/反向均成立 | 无界传播 1 条规则 | 通过 |
+| ~~CoreText~~ 实测支持全管线；DirectWrite 未测 | macOS 桌面端可用 | 部分通过 |
 
 ## 规则库 v1
 

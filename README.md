@@ -11,8 +11,9 @@ get the original text. Do not call it redaction.
 
 - [x] W1 spike: CN mobile number (`1[3-9]\d{9}`) detected and painted by
       HarfBuzz shaping alone — `src/spike/`, `tests/spike_shape.py`
-- [ ] validate OpenType limits: context length, single-lookup cascading,
-      CoreText/DirectWrite support
+- [x] probes: input context max 64, backtrack/lookahead >512; single-lookup
+      cascading works both ways; CoreText supports the full pipeline
+      (docs/W1-PROBES.md); DirectWrite untested
 - [ ] `glyphc` compiler (regex/trie/state-machine -> GSUB) + simulator +
       differential fuzzing
 - [ ] P0 formats, then trie lexicons (cues, surnames, places)

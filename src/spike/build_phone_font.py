@@ -42,6 +42,18 @@ def subset(src: Path, dst: Path) -> None:
     subset.save_font(font, str(dst), opts)
 
 
+def rename(font: TTFont, family: str, ps: str) -> None:
+    name = font["name"]
+    for rec in list(name.names):
+        if rec.nameID in (1, 3, 4, 6, 16, 17, 21, 22):
+            name.removeNames(nameID=rec.nameID)
+    for platform, enc, lang in ((3, 1, 0x409), (1, 0, 0)):
+        name.setName(family, 1, platform, enc, lang)
+        name.setName(f"{family} Regular", 4, platform, enc, lang)
+        name.setName(ps, 6, platform, enc, lang)
+        name.setName(f"{family}-Regular-1.0", 3, platform, enc, lang)
+
+
 def add_empty_glyph(font: TTFont, name: str, advance: int = 0) -> None:
     font["glyf"][name] = Glyph()
     font["hmtx"][name] = (advance, 0)
@@ -163,6 +175,7 @@ def main() -> None:
     subset(BASE, sub_path)
 
     font = TTFont(str(sub_path))
+    rename(font, "Redact Sans SC", "RedactSansSC-Regular")
     adv = font["hmtx"]["zero"][0]
     for m in MARKERS + ["DEAD"]:
         add_empty_glyph(font, m)
