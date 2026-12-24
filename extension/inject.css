@@ -1,0 +1,7 @@
+@font-face {
+  font-family: "Redact Sans SC";
+  src: url("chrome-extension://__MSG_@@extension_id__/RedactSansSC.ttf") format("truetype");
+}
+body, input, textarea, [contenteditable="true"] {
+  font-family: "Redact Sans SC", system-ui, sans-serif !important;
+}
