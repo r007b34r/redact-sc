@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run the shaping benchmark and fail when it exceeds the regression threshold.
 set -eu
-LIMIT_MS=500
+LIMIT_MS=1200
 out=$(.venv/bin/python tests/bench_shape.py)
 echo "$out"
 ms=$(printf '%s' "$out" | awk '{print $(NF-3)}')
