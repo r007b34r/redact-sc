@@ -46,15 +46,15 @@ Excel 到浏览器里任何输入框，粘贴进去的敏感信息在**被画出
 解决：先涂的变成块字形，后面的规则自然看不到它。
 
 支持：手机号（含 +86 / 0086 / 常见分隔符）、身份证 18 位、银行卡 16–19 位、
-统一社会信用代码、护照、固话、日期、IPv4、邮箱（无界重复，走标记字形 + 单 lookup 级联后端）、
+统一社会信用代码、护照、固话、日期、IPv4、邮箱与 http(s) URL（无界重复，走标记字形 + 单 lookup 级联后端）、
 字段式姓名与地址。
-不支持（v0.1，见 `docs/LIMITS.md`）：Luhn / 身份证校验位、自由文本人名、URL。
+不支持（v0.1，见 `docs/LIMITS.md`）：Luhn / 身份证校验位、自由文本人名。
 
 ## 已验证
 
-- 差分模糊测试：Python 模拟器 vs HarfBuzz 实际 shaping，**14/14 用例、300/300 随机串零分歧**
+- 差分模糊测试：Python 模拟器 vs HarfBuzz 实际 shaping，**15/15 用例、300/300 随机串零分歧**
   （`tests/test_glyphc.py`）
-- 评测（`PYTHONPATH=src .venv/bin/python -m glyphc.eval`）：11 个类别 found / agreed 全部 100%
+- 评测（`PYTHONPATH=src .venv/bin/python -m glyphc.eval`）：12 个类别 found / agreed 全部 100%
   （小样本自建，见 `src/glyphc/eval.py`）
 - 跨引擎：HarfBuzz 15.2（Chrome / Firefox）与 CoreText（Safari / TextEdit）均通过
   （`tests/coretext_shape.swift`）；DirectWrite 未测

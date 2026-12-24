@@ -80,6 +80,7 @@ class FeaWriter:
     def __init__(self, cmap: dict[int, str]):
         self.cmap = cmap
         self.classes: dict[frozenset[str], str] = {}
+        self.gclasses: dict[frozenset[str], str] = {}
         self.lines: list[str] = []
         self.seq = 0
 
@@ -99,6 +100,16 @@ class FeaWriter:
         self.seq += 1
         self.classes[key] = name
         self.lines.append(f"{name} = [{' '.join(self.names_for(key))}];")
+        return name
+
+    def glyph_cls(self, names: list[str]) -> str:
+        key = frozenset(names)
+        if key in self.gclasses:
+            return self.gclasses[key]
+        name = f"@g{self.seq}"
+        self.seq += 1
+        self.gclasses[key] = name
+        self.lines.append(f"{name} = [{' '.join(sorted(key))}];")
         return name
 
 

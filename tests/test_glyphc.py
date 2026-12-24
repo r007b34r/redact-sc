@@ -34,12 +34,13 @@ CASES = [
     "订单号A1234567890123456X",
     "地址：北京市朝阳区建国路88号",
     "邮箱 alice@example.com 和 @b 以及 a@b.c",
+    "地址 https://example.com/a?x=1&y=2 和 http://a.cn",
 ]
 ALPHABET = (
     "0123456789"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
-    "+-./:： @_%"
+    "+-./:： @_%htps"
     "姓名联系人收件电话年月日张三四李王五小明"
     "０１２"
 )

@@ -36,6 +36,7 @@ LABELLED: list[tuple[str, str, list[tuple[int, int]]]] = [
     ("address", "地址：北京市朝阳区建国路88号", [(0, 15)]),
     ("email", "邮箱 alice@example.com", [(3, 20)]),
     ("email", "邮箱 a@b.c", [(3, 8)]),
+    ("url", "地址 https://example.com/a?x=1", [(3, 28)]),
     ("negative", "邮箱 @b", []),
 ]
 
