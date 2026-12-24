@@ -52,7 +52,7 @@ def main() -> int:
         if luhn_ok(good_card + str(n)):
             good_card += str(n)
             break
-    bad_card = good_card[:16] + str((int(good_card[16]) + 1) % 10)
+    bad_card = "12345678901234560"  # not Luhn, no card BIN prefix
 
     cases = [
         ("valid id kept masked", f"身份证{good_id}", set(range(3, 21))),

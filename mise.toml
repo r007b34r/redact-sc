@@ -30,4 +30,9 @@ run = "PYTHONPATH=src .venv/bin/python -m glyphc.compile_font"
 
 [tasks.verify]
 description = "Release-readiness gate: dev + eval + bench"
-depends = ["dev", "eval", "bench"]
+depends = ["dev", "eval", "bench", "bench-zh"]
+
+[tasks.bench-zh]
+description = "pii-bench-zh external benchmark (requires cached jsonl under build/pii-bench-zh)"
+depends = ["setup"]
+run = ".venv/bin/python tests/test_bench.py"

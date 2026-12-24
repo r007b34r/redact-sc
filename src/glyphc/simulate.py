@@ -51,7 +51,10 @@ def _checksum_runs(text: str, buf: list[str]) -> list[tuple[int, int, str]]:
         if not (16 <= len(run) <= 19):
             i = j
             continue
-        accept = _id_ok(run) or (len(run) != 18 and _luhn_ok(run))
+        accept = _id_ok(run) or (
+            16 <= len(run) <= 19
+            and (_luhn_ok(run) or run.startswith(("62", "4", "5", "3")))
+        )
         if accept:
             spans.append((i, j, "id_card" if len(run) == 18 and _id_ok(run) else "bank_card"))
         for k in range(i, j):

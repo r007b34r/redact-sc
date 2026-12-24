@@ -19,8 +19,19 @@ PATTERNS: list[Pattern] = [
     Pattern("passport_hm", "[CH]\\d{8,10}", boundary=True),
     # 银行卡 16-19 位
     Pattern("bank_card", "\\d{16,19}", boundary=True),
-    # 护照 E/G + 字母 + 8 位
-    Pattern("passport", "[EG][A-Z]\\d{8}", boundary=True),
+    # 护照 E/G + 8 位
+    Pattern("passport", "[EG]\\d{8}", boundary=True),
+    # 银行卡 BIN 前缀兜底：62（银联）、4（Visa）、5（Master）、3（Amex）
+    Pattern("card_bin_62", "62\\d{14,17}", boundary=True),
+    Pattern("card_bin_4", "4\\d{15}", boundary=True),
+    Pattern("card_bin_5", "5\\d{15}", boundary=True),
+    Pattern("card_bin_3", "3\\d{14}", boundary=True),
+    # 车牌：省份简称 + 字母 + 5–6 位
+    Pattern(
+        "license_plate",
+        "[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼][A-Z][A-Z0-9]{5,6}",
+        boundary=True,
+    ),
     # 手机号（含 +86 / 0086 与常见分隔符），普通 11 位只是其中一支
     Pattern(
         "phone",
@@ -44,7 +55,7 @@ PATTERNS: list[Pattern] = [
     # P1 字段式地址：地址：北京市朝阳区建国路88号
     Pattern(
         "field_address",
-        "(?:地址|住址|收货地址|邮寄地址)[:：\\s]?[\\u4e00-\\u9fff0-9#\\-]{2,12}",
+        "(?:地址|住址|收货地址|邮寄地址)[:：\\s]?[\\u4e00-\\u9fff0-9A-Za-z#\\-()（）]{2,30}",
         boundary=True,
     ),
 ]

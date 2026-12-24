@@ -19,7 +19,7 @@ from fontTools.ttLib.tables._g_l_y_f import Glyph
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "assets" / "NotoSansSC-Regular.ttf"
 FULLWIDTH = "０１２３４５６７８９＋－．／：；（）"
-DEFAULT_CJK = "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮北京市朝阳建国街88收货寄"
+DEFAULT_CJK = "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮北京市朝阳建国街88收货寄京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼"
 
 
 def subset_base(dst: Path, extra_cjk: str) -> None:
@@ -188,10 +188,9 @@ def build(
     # group variants by length inside a pattern: same-length variants share a
     # lookup safely (their ignore sequences are exact), different lengths must
     # not (a shorter variant's lookahead ignore would block longer ones)
-    cs_lines, cs_names = checksum.add_rules(writer, cmap)
-    body += cs_lines
-    lookup_names: list[str] = list(cs_names)
-    for name, variants in rendered:
+    lookup_names: list[str] = []
+
+    def emit_pattern(name: str, variants: list[list[str]]) -> None:
         by_len: dict[int, list[list[str]]] = {}
         for tokens in variants:
             by_len.setdefault(len(tokens), []).append(tokens)
@@ -207,6 +206,18 @@ def build(
                 body.append(f"  sub {marked};")
             body.append(f"}} {lname};")
             body.append("")
+
+    # card_bin_* runs before the checksum matchers (execution order follows
+    # LookupList index = definition order), so BIN cards never enter Luhn.
+    for name, variants in rendered:
+        if name.startswith("card_bin_"):
+            emit_pattern(name, variants)
+    cs_lines, cs_names = checksum.add_rules(writer, cmap)
+    body += cs_lines
+    lookup_names += list(cs_names)
+    for name, variants in rendered:
+        if not name.startswith("card_bin_"):
+            emit_pattern(name, variants)
 
     email_lines, email_names = fea_block(writer, cmap)
     body += email_lines
