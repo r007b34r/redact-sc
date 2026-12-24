@@ -23,6 +23,19 @@ SkyDive 这一类应用（桌面 AI 助手、屏幕理解 agent、截图 OCR 工
 适用面：共享屏幕、录屏回放、桌面助手侧边栏、截图问答、远程协助、投屏。
 不适用：读 DOM、无障碍树、剪贴板或磁盘的采集方式，那要靠 worker 做数据层删除。
 
+### 放在自动化 agent 工作流里
+
+把字体装进 agent 控制的虚拟机，让它在截屏时只能看到黑块，这个用法成立，但限定了前提：
+显示界面上要真的套了这套字体，而且 agent 只有视觉通道。典型场景是自家的 CRM、后台、
+文档查看器用字体渲染，computer-use agent 或截图问答走 OCR/视觉模型读屏，屏幕录像和
+agent 运行记录里也不会出现原号码。
+
+如果 agent 还能读 DOM、开 DevTools、复制剪贴板、读磁盘文件或直接调后端 API，黑块不起
+作用，因为那些通道不经过像素。虚拟机是 agent 控制的话，它还能改 CSS 换掉字体。
+要让防护成立，需要把这些通道一起关掉（禁剪贴板读取、禁 DOM 注入、禁文件访问，界面样式
+由外部锁定），或者把画面先渲染成视频流再给 agent，并用配套 worker 在数据层做脱敏兜底。
+字体这一层只负责“屏幕上不露”。
+
 打开仓库 Topics 里的关键词：`font` `pii` `privacy` `redaction` `opentype` `gsub`
 `chinese` `harfbuzz` `anti-screen-reading` `screen-sharing` `ai-privacy` `data-masking`。
 
