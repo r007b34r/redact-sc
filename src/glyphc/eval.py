@@ -23,7 +23,7 @@ from hbshape import shape_infos  # type: ignore[import-not-found]  # noqa: E402
 LABELLED: list[tuple[str, str, list[tuple[int, int]]]] = [
     ("phone", "电话13800138000请拨打", [(2, 13)]),
     ("phone", "手机+86 138 0013 8000请拨打", [(2, 19)]),
-    ("id_card", "身份证110101199001011234", [(3, 21)]),
+    ("id_card", "身份证110101199001011237", [(3, 21)]),
     ("bank_card", "银行卡6222021234567890123", [(3, 22)]),
     ("credit_code", "统一社会信用代码91350100M000100Y43", [(8, 26)]),
     ("landline", "固话010-12345678", [(2, 14)]),
