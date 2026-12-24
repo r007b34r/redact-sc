@@ -10,11 +10,60 @@ from .dsl import Pattern
 from .rules_p0 import BOUNDARY_CHARS
 from .unbounded import simulate_email, simulate_url
 
+ID_WEIGHTS = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+ID_MAP = "10X98765432"
+ASCII_DIGITS = "0123456789"
+
+
+def _id_ok(s: str) -> bool:
+    if len(s) != 18:
+        return False
+    total = sum(int(c) * w for c, w in zip(s[:17], ID_WEIGHTS))
+    return ID_MAP[total % 11] == s[17].upper()
+
+
+def _luhn_ok(s: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(s)):
+        d = int(ch)
+        if i % 2 == 1:
+            d = d * 2 - 9 if d * 2 > 9 else d * 2
+        total += d
+    return total % 10 == 0
+
+
+def _checksum_runs(text: str, buf: list[str]) -> list[tuple[int, int, str]]:
+    spans: list[tuple[int, int, str]] = []
+    i = 0
+    while i < len(text):
+        if text[i] not in ASCII_DIGITS or (i > 0 and text[i - 1] in BOUNDARY_CHARS):
+            i += 1
+            continue
+        j = i
+        while j < len(text) and text[j] in ASCII_DIGITS:
+            j += 1
+        if j - i == 17 and j < len(text) and text[j] in "Xx":
+            j += 1
+        if j < len(text) and text[j] in BOUNDARY_CHARS:
+            i += 1
+            continue
+        run = text[i:j]
+        if not (16 <= len(run) <= 19):
+            i = j
+            continue
+        accept = _id_ok(run) or (len(run) != 18 and _luhn_ok(run))
+        if accept:
+            spans.append((i, j, "id_card" if len(run) == 18 and _id_ok(run) else "bank_card"))
+        for k in range(i, j):
+            buf[k] = "\x00" if accept else "\x01"
+        i = j
+    return spans
+
 
 def find_spans(text: str, patterns: list[Pattern]) -> list[tuple[int, int, str]]:
     buf = list(text)
-    spans: list[tuple[int, int, str]] = []
-    for pat in patterns:
+    spans = _checksum_runs(text, buf)
+    for pat in [p for p in patterns if p.name not in ("id_card", "bank_card")]:
         variants = sorted(pat.sequences(), key=len, reverse=True)
         i = 0
         while i < len(buf):

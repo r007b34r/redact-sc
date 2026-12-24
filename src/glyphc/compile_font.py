@@ -122,9 +122,11 @@ def build(
 ) -> Path:
     from .dsl import CompileError
     from .rules_p0 import BOUNDARY_CHARS, PATTERNS
+    from . import checksum
     from .unbounded import EMAIL_PAINT_CHARS, MARKS, fea_block
 
     patterns = patterns if patterns is not None else PATTERNS
+    patterns = [p for p in patterns if p.name not in ("id_card", "bank_card")]
     out.parent.mkdir(parents=True, exist_ok=True)
     sub_path = out.with_suffix(".subset.ttf")
     subset_base(sub_path, extra_cjk)
@@ -171,6 +173,7 @@ def build(
 
     for m in MARKS:
         add_empty_glyph(font, m)
+    checksum.add_glyphs(font, cmap)
 
     alnum_cls = writer.cls(frozenset(c for c in BOUNDARY_CHARS))
 
@@ -185,7 +188,9 @@ def build(
     # group variants by length inside a pattern: same-length variants share a
     # lookup safely (their ignore sequences are exact), different lengths must
     # not (a shorter variant's lookahead ignore would block longer ones)
-    lookup_names: list[str] = []
+    cs_lines, cs_names = checksum.add_rules(writer, cmap)
+    body += cs_lines
+    lookup_names: list[str] = list(cs_names)
     for name, variants in rendered:
         by_len: dict[int, list[list[str]]] = {}
         for tokens in variants:
@@ -231,7 +236,10 @@ def build(
     addOpenTypeFeatures(font, str(fea_path))
     font.save(str(out))
     info = {
-        "block_gids": sorted(font.getGlyphOrder().index(n) for n in block_of.values()),
+        "block_gids": sorted(
+            font.getGlyphOrder().index(n)
+            for n in list(block_of.values()) + checksum.block_names()
+        ),
         "num_glyphs": len(font.getGlyphOrder()),
         "patterns": [n for n, _ in rendered],
     }
