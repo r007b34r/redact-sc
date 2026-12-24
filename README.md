@@ -1,5 +1,10 @@
 # redact-sc
 
+[![verify](https://github.com/r007b34r/redact-sc/actions/workflows/verify.yml/badge.svg)](https://github.com/r007b34r/redact-sc/actions/workflows/verify.yml)
+[Live demo](https://r007b34r.github.io/redact-sc/) · [Releases](https://github.com/r007b34r/redact-sc/releases)
+
+Chinese PII-masking font that compiles detection rules into OpenType GSUB. Phone numbers, ID cards, bank cards and addresses render as solid bars, so screenshot OCR and screen-reading agents see only bars.
+
 把识别规则编译进字体，屏幕上出现的手机号、身份证号、银行卡号、邮箱、地址在画出来的那一刻
 就是实心黑块。浏览器只要用这套字体，不需要脚本、插件、网络或权限。
 
