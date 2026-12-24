@@ -31,15 +31,15 @@ CASES = [
     "IP 192.168.1.1",
     "姓名：张三，收件人李四",
     "统一社会信用代码91350100M000100Y43",
-    "邮箱 alice@example.com",
     "订单号A1234567890123456X",
     "地址：北京市朝阳区建国路88号",
+    "邮箱 alice@example.com 和 @b 以及 a@b.c",
 ]
 ALPHABET = (
     "0123456789"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
-    "+-./:： "
+    "+-./:： @_%"
     "姓名联系人收件电话年月日张三四李王五小明"
     "０１２"
 )

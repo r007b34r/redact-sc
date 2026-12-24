@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from .dsl import Pattern
 from .rules_p0 import BOUNDARY_CHARS
+from .unbounded import simulate_email
 
 
 def find_spans(text: str, patterns: list[Pattern]) -> list[tuple[int, int, str]]:
@@ -38,6 +39,7 @@ def find_spans(text: str, patterns: list[Pattern]) -> list[tuple[int, int, str]]
                 i = hit[1]
             else:
                 i += 1
+    spans += simulate_email(buf)
     return spans
 
 

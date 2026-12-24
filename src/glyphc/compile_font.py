@@ -57,6 +57,13 @@ def add_block_glyph(font: TTFont, name: str, advance: int) -> None:
         font.setGlyphOrder(font.getGlyphOrder() + [name])
 
 
+def add_empty_glyph(font: TTFont, name: str) -> None:
+    font["glyf"][name] = Glyph()
+    font["hmtx"][name] = (0, 0)
+    if name not in font.getGlyphOrder():
+        font.setGlyphOrder(font.getGlyphOrder() + [name])
+
+
 def rename(font: TTFont, family: str, ps: str) -> None:
     name = font["name"]
     for rec in list(name.names):
@@ -104,6 +111,7 @@ def build(
 ) -> Path:
     from .dsl import CompileError
     from .rules_p0 import BOUNDARY_CHARS, PATTERNS
+    from .unbounded import EMAIL_PAINT_CHARS, MARKS, fea_block
 
     patterns = patterns if patterns is not None else PATTERNS
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -135,6 +143,8 @@ def build(
             raise CompileError(f"pattern {pat.name} has no renderable variants in subset")
         rendered.append((pat.name, variants))
 
+    painted |= {cmap[ord(ch)] for ch in EMAIL_PAINT_CHARS if ord(ch) in cmap}
+
     # uniform-width blocks kill the proportional-width oracle: a mask must not
     # reveal which letter sat under it. One width for CJK (1000), one for Latin
     # (555, tabular like digits).
@@ -147,6 +157,9 @@ def build(
         name = f"blk{w}"
         add_block_glyph(font, name, w)
         block_of[w] = name
+
+    for m in MARKS:
+        add_empty_glyph(font, m)
 
     alnum_cls = writer.cls(frozenset(c for c in BOUNDARY_CHARS))
 
@@ -179,6 +192,19 @@ def build(
             body.append(f"}} {lname};")
             body.append("")
 
+    email_lines, email_names = fea_block(writer, cmap)
+    body += email_lines
+    lookup_names += email_names
+
+    all_glyphs = font.getGlyphOrder()
+    base_glyphs = [g for g in all_glyphs if g not in MARKS]
+    gdef = [
+        "@emailmarks = [" + " ".join(MARKS) + "];",
+        "table GDEF {",
+        "  GlyphClassDef [" + " ".join(base_glyphs) + "], , @emailmarks, ;",
+        "} GDEF;",
+    ]
+
     feature = ["feature calt {"]
     feature += [f"  lookup {ln};" for ln in lookup_names]
     feature.append("} calt;")
@@ -186,7 +212,7 @@ def build(
     feature += [f"  lookup {ln};" for ln in lookup_names]
     feature.append("} rlig;")
 
-    fea = "\n".join(head + writer.lines + ["", *body, *feature, ""])
+    fea = "\n".join(head + writer.lines + ["", *body, *gdef, *feature, ""])
     fea_path = out.with_suffix(".fea")
     fea_path.write_text(fea)
     rename(font, family, ps)
