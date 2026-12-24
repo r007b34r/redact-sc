@@ -1,8 +1,7 @@
 # pii-bench-zh 评测
 
 数据集是 [wangyongshan/pii-bench-zh](https://huggingface.co/datasets/wangyongshan/pii-bench-zh)，
-5000 条合成中文 PII，带字符级标注。运行时经 `http://127.0.0.1:7897` 下载到
-`build/pii-bench-zh/`，不入库。found 指被涂黑的标注字占全部标注字的比例，agreed 指
+5000 条合成中文 PII，带字符级标注。运行时下载到 `build/pii-bench-zh/`，不入库。found 指被涂黑的标注字占全部标注字的比例，agreed 指
 涂黑字中属于标注的比例。评测跑的是规则模拟器，字体一致性由 `tests/test_glyphc.py`
 的差分测试保证。
 

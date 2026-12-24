@@ -55,7 +55,6 @@ MODE=--headless exit=1002 shot=False err=
 页面两行「电话13800138000」：上行 Redact Sans SC，下行 Arial。
 Edge headless 截图 760x260，每 2px 采样暗像素：
 
-    USER=DOOMC8BD\doom
     edge_exit=0 shot=True
     top=2169 bot=998 size=760x260
 
