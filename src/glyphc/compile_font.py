@@ -6,6 +6,8 @@ Usage (from repo root):
 
 from __future__ import annotations
 
+import copy
+
 import argparse
 import io
 import sys
@@ -174,6 +176,7 @@ def build(
     for m in MARKS:
         add_empty_glyph(font, m)
     checksum.add_glyphs(font, cmap)
+    CATS = ["02", "03", "04", "05", "06", "07", "08"]
 
     alnum_cls = writer.cls(frozenset(c for c in BOUNDARY_CHARS))
 
@@ -189,6 +192,26 @@ def build(
     # lookup safely (their ignore sequences are exact), different lengths must
     # not (a shorter variant's lookahead ignore would block longer ones)
     lookup_names: list[str] = []
+    for cat in CATS:
+        for g in sorted(painted):
+            vn = f"tg{cat}_{g}"
+            font["glyf"][vn] = copy.deepcopy(font["glyf"][g])
+            font["hmtx"][vn] = font["hmtx"][g]
+    font.setGlyphOrder(list(font["glyf"].glyphs.keys()))
+    cat_of = {
+        "field_address": "02", "field_name": "03",
+        "phone": "04", "landline": "04",
+        "credit_code": "05", "passport": "05", "passport_hm": "05",
+        "license_plate": "05", "ipv4": "08",
+        "date_dash": "06", "date_slash": "06", "date_cn": "06",
+        "card_bin_62": "07", "card_bin_4": "07", "card_bin_5": "07", "card_bin_3": "07",
+    }
+    for cat in CATS:
+        body.append(f"lookup tag{cat} {{")
+        for g in sorted(painted):
+            body.append(f"  sub {g} by tg{cat}_{g};")
+        body.append(f"}} tag{cat};")
+        body.append("")
 
     def emit_pattern(name: str, variants: list[list[str]]) -> None:
         by_len: dict[int, list[list[str]]] = {}
@@ -198,8 +221,9 @@ def build(
             lname = f"pat_{name}_{k}"
             lookup_names.append(lname)
             body.append(f"lookup {lname} {{")
+            cat = cat_of.get(name, "05")
             for tokens in by_len[length]:
-                marked = " ".join(f"{t}' lookup paint" for t in tokens)
+                marked = " ".join(f"{t}' lookup tag{cat}" for t in tokens)
                 bare = " ".join(f"{t}'" for t in tokens)
                 body.append(f"  ignore sub {alnum_cls} {bare};")
                 body.append(f"  ignore sub {bare} {alnum_cls};")
@@ -219,6 +243,19 @@ def build(
         if not name.startswith("card_bin_"):
             emit_pattern(name, variants)
 
+    for cat in CATS:
+        body.append(f"lookup gate_{cat} {{")
+        for g in sorted(painted):
+            body.append(f"  sub tg{cat}_{g} by {g};")
+        body.append(f"}} gate_{cat};")
+        body.append("")
+    for cat in CATS:
+        body.append(f"lookup paint_c{cat} {{")
+        for g in sorted(painted):
+            body.append(f"  sub tg{cat}_{g} by {block_of[bucket(g)]};")
+        body.append(f"}} paint_c{cat};")
+        body.append("")
+        lookup_names.append(f"paint_c{cat}")
     email_lines, email_names = fea_block(writer, cmap)
     body += email_lines
     lookup_names += email_names
@@ -238,6 +275,10 @@ def build(
     feature += ["feature rlig {"]
     feature += [f"  lookup {ln};" for ln in lookup_names]
     feature.append("} rlig;")
+    for cat in CATS:
+        feature.append(f"feature ss{cat} {{")
+        feature.append(f"  lookup gate_{cat};")
+        feature.append(f"}} ss{cat};")
 
     fea = "\n".join(head + writer.lines + ["", *body, *gdef, *feature, ""])
     fea_path = out.with_suffix(".fea")

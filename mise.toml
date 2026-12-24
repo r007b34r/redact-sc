@@ -11,7 +11,7 @@ if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
 [tasks.dev]
 description = "Fast developer suite: differential test + fuzz"
 depends = ["setup"]
-run = [".venv/bin/python tests/test_glyphc.py", ".venv/bin/python tests/test_checksum.py"]
+run = [".venv/bin/python tests/test_glyphc.py", ".venv/bin/python tests/test_checksum.py", ".venv/bin/python tests/test_features.py"]
 
 [tasks.eval]
 description = "Labeled evaluation (found/agreed)"

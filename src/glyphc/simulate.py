@@ -63,10 +63,23 @@ def _checksum_runs(text: str, buf: list[str]) -> list[tuple[int, int, str]]:
     return spans
 
 
-def find_spans(text: str, patterns: list[Pattern]) -> list[tuple[int, int, str]]:
+CAT_OF = {
+    "field_address": "02", "field_name": "03", "phone": "04", "landline": "04",
+    "credit_code": "05", "passport": "05", "passport_hm": "05", "license_plate": "05",
+    "date_dash": "06", "date_slash": "06", "date_cn": "06",
+    "card_bin_62": "07", "card_bin_4": "07", "card_bin_5": "07", "card_bin_3": "07",
+    "ipv4": "08",
+}
+
+
+def find_spans(
+    text: str, patterns: list[Pattern], disabled: tuple[str, ...] = ()
+) -> list[tuple[int, int, str]]:
     buf = list(text)
     spans = _checksum_runs(text, buf)
     for pat in [p for p in patterns if p.name not in ("id_card", "bank_card")]:
+        if CAT_OF.get(pat.name) in disabled:
+            continue
         variants = sorted(pat.sequences(), key=len, reverse=True)
         i = 0
         while i < len(buf):
@@ -96,8 +109,10 @@ def find_spans(text: str, patterns: list[Pattern]) -> list[tuple[int, int, str]]
     return spans
 
 
-def painted_indices(text: str, patterns: list[Pattern]) -> set[int]:
+def painted_indices(
+    text: str, patterns: list[Pattern], disabled: tuple[str, ...] = ()
+) -> set[int]:
     out: set[int] = set()
-    for a, b, _ in find_spans(text, patterns):
+    for a, b, _ in find_spans(text, patterns, disabled):
         out.update(range(a, b))
     return out
