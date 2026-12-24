@@ -20,6 +20,7 @@ jobs:
         run: |
           mkdir -p assets
           curl -fsSL -o assets/NotoSansSC-Regular.ttf "https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FnYw.ttf"
+          curl -fsSL -o assets/NotoSansSC-Bold.ttf "https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaGzjCnYw.ttf"
       - name: Fetch pii-bench-zh cache
         run: |
           mkdir -p build/pii-bench-zh

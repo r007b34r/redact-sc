@@ -1,7 +1,7 @@
 # redact-sc
 
 [![verify](https://github.com/r007b34r/redact-sc/actions/workflows/verify.yml/badge.svg)](https://github.com/r007b34r/redact-sc/actions/workflows/verify.yml)
-[Live demo](https://r007b34r.github.io/redact-sc/) · [Releases](https://github.com/r007b34r/redact-sc/releases)
+[Live demo](https://r007b34r.github.io/redact-sc/) · [Releases](https://github.com/r007b34r/redact-sc/releases)（日用版在 v0.2.0）
 
 Chinese PII-masking font that compiles detection rules into OpenType GSUB. Phone numbers, ID cards, bank cards and addresses render as solid bars, so screenshot OCR and screen-reading agents see only bars.
 
@@ -109,7 +109,7 @@ pii-bench-zh 5000 条的整体数字是 found 94.7%、agreed 99.0%。数字和�
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install fonttools uharfbuzz
-# 把 NotoSansSC-Regular.ttf 放到 assets/（见 assets/README.md）
+# 把 NotoSansSC-Regular.ttf 与 NotoSansSC-Bold.ttf 放到 assets/（见 assets/README.md）
 mise run verify
 mise run build
 ```
@@ -122,7 +122,7 @@ src/glyphc/   dsl.py 规则前端；compile_font.py 主编译；checksum.py 校�
               simulate.py 参考实现；bench.py、eval.py 评测；rules_p0.py 规则表
 src/spike/    前期可行性探针（手机号端到端、上下文长度、级联、CoreText）
 worker/       本地脱敏                extension/  浏览器扩展
-tests/        差分、校验位、特性开关、worker、基准、CoreText
+tests/        差分、校验位、特性开关、worker、日用版、基准、CoreText
 web/          演示页
 docs/         BENCH.md DIRECTWRITE.md SCENARIOS.md PAPERS.md LIMITS.md RULES-SOURCES.md
               PLAN.md W1-PROBES.md W1-SPIKE.md（早期记录）

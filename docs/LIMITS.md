@@ -1,11 +1,15 @@
-# Limits
+# 已知限制
 
-- Not redaction. The DOM text is untouched; copy, search, accessibility tree,
-  PDF export all keep the original.
-- Shaping is per visual line. A token that wraps is split and loses its marker.
-- Font fallback: a character missing from the font breaks the marker chain for
-  that run, so rare characters inside a matched run can silence detection.
-- `font-feature-settings` that resets `calt`/`rlig` disables everything.
-- Line-start/line-end edge cases must be covered by the automaton (end of buffer
-  handled in the spike; start-of-line run detection handled by marker context).
-- Checksum validation (Luhn, ID card) is out of scope for v1.
+- 遮挡只作用于像素。DOM 文本没被修改，复制、搜索、无障碍树、PDF 文本层里还是原文；
+  真要删数据用 worker/redact.mjs 或接入 NER 模型。
+- 排版引擎按视觉行 shaping，号码或地址折行后会被切开，后半段可能漏掉。
+- 字体缺字回退会打断规则链；日用版覆盖 GB2312，超出范围的字（生僻字、emoji）没有字形。
+- CSS 把 `calt`、`rlig` 关掉，或重设字体特性，规则全部失效。
+- 日用版（`mise run build-daily`）只带格式类规则：手机、身份证（mod 11 校验位）、银行卡
+  （Luhn 加 BIN 前缀兜底）、邮箱、URL、日期、车牌、统一社会信用代码、固话、IPv4。
+  字段式姓名/地址容易误伤，不在日用版里；完整演示版（`mise run build`）才有。
+- 完整版里角色词加任意 2–4 个汉字会涂黑，像“用户可以看到”“作者认为”会被误伤；
+  自由文本裸人名召回只有 35.3%，这块字体做不到，需要 worker 的 NER 模型。
+- 校验位只做了身份证和银行卡；其他格式按长度与字符类匹配。
+- 无斜体；日用版有 Regular 和 Bold 两个字重。
+- 浏览器会对字体做 OTS 校验，vmtx 不一致会整包拒载，编译产物已删除 vmtx/vhea。
