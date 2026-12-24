@@ -135,8 +135,13 @@ def build(
             raise CompileError(f"pattern {pat.name} has no renderable variants in subset")
         rendered.append((pat.name, variants))
 
-    # block glyph per distinct advance width
-    widths = sorted({font["hmtx"][g][0] for g in painted})
+    # uniform-width blocks kill the proportional-width oracle: a mask must not
+    # reveal which letter sat under it. One width for CJK (1000), one for Latin
+    # (555, tabular like digits).
+    def bucket(g: str) -> int:
+        return 1000 if font["hmtx"][g][0] >= 800 else 555
+
+    widths = sorted({bucket(g) for g in painted})
     block_of: dict[int, str] = {}
     for w in widths:
         name = f"blk{w}"
@@ -149,7 +154,7 @@ def build(
     body: list[str] = []
     body.append("lookup paint {")
     for g in sorted(painted):
-        body.append(f"  sub {g} by {block_of[font['hmtx'][g][0]]};")
+        body.append(f"  sub {g} by {block_of[bucket(g)]};")
     body.append("} paint;")
     body.append("")
 
