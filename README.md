@@ -1,126 +1,109 @@
 # redact-sc
 
-**防 AI 看屏泄密的中文字体。** 把手机号、身份证号、银行卡号、邮箱、地址、门牌、日期、URL
-的识别规则直接编译进字体本身的 OpenType `GSUB` 表：文字被排版引擎画到屏幕上的那一刻，
-敏感内容已经变成实心黑块。不要插件、不要脚本、不要权限、不联网、不上传，
-任何用了这套字体的文本框、网页、文档都自动生效。
+把识别规则编译进字体，屏幕上出现的手机号、身份证号、银行卡号、邮箱、地址在画出来的那一刻
+就是实心黑块。浏览器只要用这套字体，不需要脚本、插件、网络或权限。
 
-> 这是**渲染层防线**，不是脱敏工具：它挡住截屏、录屏、AI 读屏 agent、远程协助、投屏、
-> 肩窥、OCR 管道；复制、搜索、DOM、无障碍树、PDF 文本层仍然拿得到原文——那部分由
-> 配套的本地 worker 负责。两层合起来才是完整防护。
+这是屏幕上的一层遮挡：它挡截屏、录屏、AI 读屏 agent、远程协助、投屏和肩窥。
+文字本身没有被修改，复制、搜索、页面源码、无障碍树、PDF 文本层里还是原文，
+那部分交给项目里的 worker 处理。
 
-## 这个项目做完了什么
+## 支持范围与实测
 
-| 能力 | 实现 | 状态 |
+规则来自手写的字符类正则、有界长度、前后边界，加上几个用字形状态机实现的校验位。
+`mise run verify` 是总门禁，差分、评测、基准、扩展与 worker 测试都在里面。
+
+| 项目 | 做法 | 结果 |
 |---|---|---|
-| 手机号（含 +86/0086/分隔符） | 直接上下文规则 | ✅ 100% |
-| 身份证 18 位 | **GSUB 状态机 mod-11 校验位**，错号不涂 | ✅ 正反样例通过 |
-| 银行卡 16–19 位 | **GSUB 状态机 Luhn 校验位** + BIN 前缀兜底（62/4/5/3） | ✅ 正反样例通过 |
-| 统一社会信用代码 / 护照 / 车牌 / 固话 / IPv4 | 字符类规则 | ✅ 100% |
-| 日期（`2026-12-24`、`2026/1/5`、`2026年1月5日`） | 直接上下文规则 | ✅ 100% |
-| 邮箱、http(s) URL | 零宽标记 + 单 lookup 正反向级联（无界长度） | ✅ 100% |
-| 字段式姓名与地址 | 角色词 ~36 个 + 联系动词/姓氏/称谓 + 结构性省市区路号+栋室 | ✅ |
-| 类别开关 | `ss02` 地址、`ss03` 人名、`ss04` 联系方式、`ss05` 证件、`ss06` 日期、`ss07` 卡片、`ss08` 网络标识 | ✅ 七项全部实测 |
-| 浏览器扩展 | MV3 manifest + 注入 CSS + 字体 | ✅ 可复跑测试 |
-| 本地真脱敏 worker | `worker/redact.mjs`（占位符替换） | ✅ 可复跑测试 |
-| 跨引擎 | HarfBuzz（Chrome/Firefox）、CoreText（Safari/TextEdit）、**DirectWrite（Windows 11 + Edge）** | ✅ 实测通过 |
+| 手机号（含 +86、0086、空格与横杠） | 上下文规则 | pii-bench-zh 100% |
+| 身份证 18 位 | GSUB 状态机做 mod 11 校验位，错号不涂 | 100%，正反样例通过 |
+| 银行卡 16–19 位 | GSUB 状态机做 Luhn 校验位，62/4/5/3 开头走 BIN 兜底 | 100% |
+| 统一社会信用代码、护照、车牌、固话、IPv4 | 字符类规则 | 100% |
+| 日期 | `2026-12-24`、`2026/1/5`、`2026年1月5日` 三种写法 | 100% |
+| 邮箱、http(s) URL | 零宽标记加正反向级联，长度不限 | 100% |
+| 地址 | 字段提示词加结构性规则（省市区路号栋室，不需要提示词） | 100% |
+| 人名 | 38 个角色词、联系动词加姓氏、姓氏加称谓；自由文本裸名未覆盖 | 35.3% |
+| 类别开关 | `ss02` 地址、`ss03` 人名、`ss04` 联系方式、`ss05` 证件、`ss06` 日期、`ss07` 卡片、`ss08` 网络标识 | 七项在 shaping 中逐个验证 |
+| 浏览器扩展 | MV3 manifest、注入 CSS、字体文件 | 有测试 |
+| 本地脱敏 worker | `worker/redact.mjs` 替换为占位符 | 有测试 |
+| 渲染引擎 | HarfBuzz（Chrome/Firefox）、CoreText（Safari/TextEdit）、DirectWrite（Windows 11 上的 Edge） | 三边都实测 |
 
-## 怎么证明有效
+pii-bench-zh 5000 条的整体数字是 found 94.7%、agreed 99.0%。数字和每轮改动记在
+`docs/BENCH.md`。自建的 12 类逐项评测全部 100%（`mise run eval`，低于 98% 会直接失败）。
 
-**1. 差分模糊测试**：Python 模拟器与 HarfBuzz 真实 shaping 逐字符比对。
+字体的差分测试把 Python 模拟器和 HarfBuzz 的真实 shaping 逐字对比，14 个固定用例加
+300 条随机串零分歧。性能方面 1000 行中文约 0.29 秒，`mise run bench` 设了 500 毫秒门槛。
+当前字体文件 718 KB。
 
-```
-cases failed: 0/14; fuzz failed: 0/300
-```
+## 工作原理
 
-**2. 校验位正反样例**（`tests/test_checksum.py`）：
+规则先编译成 OpenType 查找表。检测规则用 `ChainContextSubst` 按长度匹配字符类，
+边界用 `ignore sub` 排除相邻字母数字。命中后先等长替换成带类别标记的变体字形，
+再按类别换成同宽黑块（汉字 1000、拉丁 555，宽度不随原字符变化）。`ss02` 到 `ss08`
+的 gate 查找夹在检测和上色之间，开启时把变体还原成原字形。
 
-```
-ok  valid id kept masked
-ok  invalid id checksum stays readable
-ok  valid luhn card masked
-ok  invalid luhn card stays readable
-```
+校验位需要算数，做法是把状态放进字形：每个数字字形有 `(形状, 值)` 变体，一个加法查找
+用回溯类从左往右级联求前缀和，身份证按 mod 11、银行卡按 mod 10，末位比对通过后
+反向级联把整串涂黑。邮箱和 URL 长度不定，用零宽标记加触发种子，一次前向或反向级联走完。
 
-**3. 类别开关**（`tests/test_features.py`）：七个 ss 特性逐个在 shaping 中关掉对应类别，
-`base=15 off=0 ... ss08: base=11 off=0`，且其他类别不受影响。
+几个开发中确认的 OpenType 事实写在代码注释里：
 
-**4. 公开中文基准 pii-bench-zh**（5000 条，字符级 span，写进 `docs/BENCH.md`）：
+- lookup 按 LookupList 索引执行，也就是 fea 里的定义顺序，和特性表列出的顺序无关。
+  身份证和 Luhn 两个状态机必须分段跑，否则两个模数会互相污染。
+- 一条规则里挂多个 lookuprecord 时，前面一个 MultipleSubst 插入字形会让后面的
+  SequenceIndex 错位，所以打标改用等长 SingleSubst。
+- 带 IgnoreMarks 的查找，输入位是 mark 时永远不匹配。
+- 浏览器会对字体做 OTS 校验。新增字形后没同步 `vmtx` 会被整包拒载，删掉 `vmtx`/`vhea`
+  后正常，这一条是在 Windows 虚拟机里实测时发现的，过程记在 `docs/DIRECTWRITE.md`。
 
-| 类别 | found | agreed |
-|---|---:|---:|
-| phone / id_number / email / bank_card / passport / license_plate | 100.0% | 100.0% |
-| address（含结构性裸地址） | 100.0% | 100.0% |
-| person（字段式 + 联系动词/姓氏/称谓，裸名待 worker） | 35.3% | 100.0% |
-| **全部** | **94.7%** | **99.0%** |
+## 用法
 
-**5. 逐类别评测**（`mise run eval`，内置门禁 found/agreed 均 ≥98%，不达标直接失败）：12 个类别全 100%。
+网页里用，加一段 `@font-face`，再给要保护的元素设字体：
 
-**6. 真实浏览器实测**：macOS Chrome 与 Windows 11 Edge（DirectWrite）截图确认黑块。
-Windows 侧暗像素对比 `top=2169 bot=998`。过程中抓到并修掉一个真 bug：
-新增字形没同步 `vmtx`，浏览器 OTS 校验整包拒载字体导致页面“毫无效果”，
-编译产物删除 `vmtx`/`vhea` 后正常（见 `docs/DIRECTWRITE.md`）。
-
-**7. 门禁**：`tests/test_bench.py` 对 pii-bench-zh 设阈值（整体 found≥90% / agreed≥97%、address≥95%、person≥30%），`eval.py` 要求各类 ≥98%，不达标 `mise run verify` 直接红。
-
-**8. 性能**：1000 行中文混合文本 shaping `0.217 ms/行`（含全部检查与校验位状态机），
-字体 339 KB，`mise run bench` 有 500 ms 阈值回归门禁。
-
-## 怎么工作
-
-```
-规则 DSL（字符类正则 + 有界量词）
-        ├─ 检测：按长度分组的 ChainContextSubst，首尾边界用 ignore sub 排除字母数字
-        ├─ 打标：命中的每个位置等长替换成类别变体字形 tg{cat}_{glyph}
-        ├─ 开 关：ss02–ss08 的 gate lookup 把 tg 变体还原成原字形（定义在检测与上色之间）
-        └─ 上色：paint_c 把 tg 变体换成同宽实心块（CJK 1000 / 拉丁 555，封死宽度 oracle）
-校验位：值 v{shape}_{value} 字形变体 + 单个加法 lookup 从左到右级联求前缀和
-        （mod 11 / mod 10），accept 比对末位后反向级联全部涂黑
-无界格式：零宽标记 + 触发器种子 + 正向/反向级联（邮箱、URL）
+```html
+<style>
+@font-face { font-family: "Redact Sans SC"; src: url("RedactSansSC.ttf") format("truetype"); }
+.protected { font-family: "Redact Sans SC", sans-serif; }
+</style>
 ```
 
-关键实现事实（都写进了测试与文档）：
+演示页在 `web/index.html`。只有设了这套字体的元素会被遮挡；页面第二行故意用 Arial
+显示同一串号码作对照，并保留了一个复选框切换字体看原文。
 
-- OpenType lookup 按 LookupList 索引（fea 定义顺序）执行，ID 与 Luhn 两条状态机必须分段，
-  否则 mod 11 与 mod 10 求和互相污染；
-- 多 lookuprecord 里前一个 MultipleSubst 插入字形会使后续 SequenceIndex 错位，
-  所以打标改用等长 SingleSubst；
-- `IgnoreMarks` lookup 输入位是 mark 时永不匹配，URL 种子改用字面序列。
+浏览器扩展在 `extension/`，Chrome 里用“加载已解压的扩展程序”装这个目录，它会把字体注入所有页面。
+本地脱敏用 `node worker/redact.mjs < in.txt > out.txt`，把手机号、身份证、银行卡、邮箱、URL、日期
+换成占位符。
 
-## 自己跑
+构建和验证：
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install fonttools uharfbuzz
-# 取 NotoSansSC-Regular.ttf 到 assets/（见 assets/README.md）
-mise run verify   # = dev（差分+校验位+特性）+ eval + bench + bench-zh + test-ext
-mise run build    # 生成 build/RedactSansSC.ttf
+# 把 NotoSansSC-Regular.ttf 放到 assets/（见 assets/README.md）
+mise run verify
+mise run build
 ```
 
-网页生效：`<style>@font-face{font-family:"Redact Sans SC";src:url("RedactSansSC.ttf")}</style>`
-然后给需要保护的元素设 `font-family:"Redact Sans SC"`；演示页 `web/index.html`。
-浏览器扩展：`extension/`（Chrome「加载已解压的扩展程序」）。
-真脱敏：`node worker/redact.mjs < in.txt > out.txt`。
-
-## 仓库结构
+## 目录
 
 ```
-src/glyphc/   dsl.py 规则前端 · compile_font.py 编译器 · checksum.py 校验位状态机
-              unbounded.py 邮箱/URL 级联 · emit.py 规则发射 · fea.py 字体工具
-              simulate.py 参考实现 · bench.py pii-bench-zh · eval.py 逐类评测 · rules_p0.py
-src/spike/    W1 可行性探针（手机号端到端、上下文长度、级联、CoreText）
-worker/       本地脱敏 worker      extension/  浏览器扩展
-tests/        差分、校验位、特性、worker、基准、CoreText.swift
-docs/         BENCH.md · DIRECTWRITE.md · SCENARIOS.md · PAPERS.md · LIMITS.md · RULES-SOURCES.md
+src/glyphc/   dsl.py 规则前端；compile_font.py 主编译；checksum.py 校验位状态机；
+              unbounded.py 邮箱与 URL；emit.py 规则生成；fea.py 字体与 fea 工具；
+              simulate.py 参考实现；bench.py、eval.py 评测；rules_p0.py 规则表
+src/spike/    前期可行性探针（手机号端到端、上下文长度、级联、CoreText）
+worker/       本地脱敏                extension/  浏览器扩展
+tests/        差分、校验位、特性开关、worker、基准、CoreText
+web/          演示页
+docs/         BENCH.md DIRECTWRITE.md SCENARIOS.md PAPERS.md LIMITS.md RULES-SOURCES.md
+              PLAN.md W1-PROBES.md W1-SPIKE.md（早期记录）
 ```
 
-## 边界（诚实写）
+## 已知限制
 
-- **不是脱敏**：DOM、剪贴板、搜索、无障碍树、PDF 文本层保留原文，需叠加 worker。
-- 排版引擎按视觉行 shaping，跨行折行的号码会断链；字体回退、`calt` 被关闭会失效。
-- 自由文本裸人名召回 35.3%（字段式姓名可用；裸名交 worker NER 兜底），地址 100%。
-- GitHub 侧 CI 自动探测到的是父项目基线，本会话用 `mise.toml` 把五个 verb 映射到本项目真实门禁。
+遮挡只作用于像素。复制、搜索、DOM、无障碍树、PDF 文本层里保留原文，需要 worker 另做处理。
+排版引擎按视觉行 shaping，号码折行后会断开。字体缺字回退、`calt` 被 CSS 关掉也会失效。
+自由文本里没有上下文的人名召回只有 35.3%，要补这块得接 NER 模型，字体本身做不到。
+CI 的自动探测认的是父项目的基线，所以根目录的 `mise.toml` 把五个检查项映射到了本项目。
 
 ## 许可
 
-代码 MIT；字体衍生自 Noto Sans SC（SIL OFL 1.1，已改名 `Redact Sans SC`）；
-规则来源与许可证见 `docs/RULES-SOURCES.md`。
+代码 MIT。字体基于 Noto Sans SC（SIL OFL 1.1），已改名 Redact Sans SC。
+规则来源和许可证见 `docs/RULES-SOURCES.md`。
