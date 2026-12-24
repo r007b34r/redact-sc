@@ -29,3 +29,11 @@ Pipeline (all under `calt`):
 - Perf: 30 passes per line; benchmark 1000 lines in Chromium.
 - Subsetter lost glyph names (post format 3) — fine for shaping, but compiler
   must track glyph ids, not names, after save.
+
+
+## v2 note
+
+This marker pipeline was a feasibility probe; it proved the primitives work.
+The v2 plan (docs/PLAN.md) drops markers and state passes for fixed-length
+patterns: one ChainContextSubst rule over character classes + lookuprecord
+does the same job. Markers stay only for unbounded/field-value propagation.

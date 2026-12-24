@@ -10,19 +10,21 @@ get the original text. Do not call it redaction.
 ## Status
 
 - [x] W1 spike: CN mobile number (`1[3-9]\d{9}`) detected and painted by
-      HarfBuzz shaping alone — see `src/spike/`, `tests/spike_shape.py`
-- [ ] marker/automaton compiler
-- [ ] fixed-format formats (ID card, bank card, email, IP, URL, dates)
-- [ ] cue-word fields (name, address)
-- [ ] web demo, releases
+      HarfBuzz shaping alone — `src/spike/`, `tests/spike_shape.py`
+- [ ] validate OpenType limits: context length, single-lookup cascading,
+      CoreText/DirectWrite support
+- [ ] `glyphc` compiler (regex/trie/state-machine -> GSUB) + simulator +
+      differential fuzzing
+- [ ] P0 formats, then trie lexicons (cues, surnames, places)
+- [ ] web demo, browser extension, local true-redaction worker
+
+Design (v2): `docs/PLAN.md`. Limits: `docs/LIMITS.md`. Spike notes: `docs/W1-SPIKE.md`.
 
 ## Quick start (spike)
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install fonttools uharfbuzz
-mkdir -p assets   # fetch NotoSansSC-Regular.ttf there (see assets/README.md)
+# fetch NotoSansSC-Regular.ttf into assets/ (see assets/README.md)
 .venv/bin/python src/spike/build_phone_font.py
 .venv/bin/python tests/spike_shape.py
 ```
-
-Design notes: `docs/PLAN.md`, limits: `docs/LIMITS.md`.
