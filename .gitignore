@@ -4,3 +4,4 @@ assets/NotoSansSC-Regular.ttf
 __pycache__/
 *.pyc
 .pytest_cache/
+.until-done/

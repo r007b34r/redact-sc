@@ -1,0 +1,33 @@
+[settings]
+auto_install = false
+
+[tasks.setup]
+description = "Create .venv and install Python deps (idempotent)"
+run = """
+if [ ! -x .venv/bin/python ]; then python3 -m venv .venv; fi
+.venv/bin/python -c "import fontTools, uharfbuzz" 2>/dev/null || .venv/bin/pip -q install fonttools uharfbuzz
+"""
+
+[tasks.dev]
+description = "Fast developer suite: differential test + fuzz"
+depends = ["setup"]
+run = ".venv/bin/python tests/test_glyphc.py"
+
+[tasks.eval]
+description = "Labeled evaluation (found/agreed)"
+depends = ["setup"]
+run = "PYTHONPATH=src .venv/bin/python -m glyphc.eval"
+
+[tasks.bench]
+description = "Shaping benchmark with a regression threshold"
+depends = ["setup"]
+run = "./scripts/bench_check.sh"
+
+[tasks.build]
+description = "Compile the font"
+depends = ["setup"]
+run = "PYTHONPATH=src .venv/bin/python -m glyphc.compile_font"
+
+[tasks.verify]
+description = "Release-readiness gate: dev + eval + bench"
+depends = ["dev", "eval", "bench"]
