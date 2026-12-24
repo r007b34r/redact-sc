@@ -108,6 +108,13 @@ def build(
     # not (a shorter variant's lookahead ignore would block longer ones)
     lookup_names: list[str] = []
     add_tag_variants(font, CATS, painted)
+    for cat in CATS:
+        body.append(f"lookup tag{cat} {{")
+        for g in sorted(painted):
+            body.append(f"  sub {g} by tg{cat}_{g};")
+        body.append(f"}} tag{cat};")
+        body.append("")
+
     def emit(name: str, variants: list[list[str]]) -> None:
         emit_pattern(body, lookup_names, name, variants, alnum_cls)
 
