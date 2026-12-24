@@ -26,6 +26,19 @@ SkyDive 这一类应用（桌面 AI 助手、屏幕理解 agent、截图 OCR 工
 打开仓库 Topics 里的关键词：`font` `pii` `privacy` `redaction` `opentype` `gsub`
 `chinese` `harfbuzz` `anti-screen-reading` `screen-sharing` `ai-privacy` `data-masking`。
 
+## 日用字体
+
+`mise run build-daily` 产出日用版：基底换成完整 GB2312（7445 个汉字加拉丁与标点），
+Regular 和 Bold 各约 2.5 MB，字形不缺，排版与普通思源黑体一致。日常档默认只开高精度
+格式规则：手机、身份证（校验位）、银行卡（Luhn/BIN）、邮箱、URL、日期、车牌、
+统一社会信用代码、固话、IPv4。字段式姓名和地址这种容易误伤的规则不进日用版，
+要全量演示用 `mise run build` 生成的完整版。
+
+```bash
+mise run build-daily   # build/RedactSansSC-Daily.ttf 与 -Bold.ttf
+mise run test-daily
+```
+
 ## 支持范围与实测
 
 规则来自手写的字符类正则、有界长度、前后边界，加上几个用字形状态机实现的校验位。

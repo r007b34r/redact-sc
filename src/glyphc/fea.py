@@ -22,21 +22,37 @@ DEFAULT_CJK = (
 )
 
 
-def subset_base(dst: Path, extra_cjk: str) -> None:
+def gb2312_chars() -> str:
+    chars: set[str] = set()
+    for hi in range(0xA1, 0xF8):
+        for lo in range(0xA1, 0xFF):
+            try:
+                chars.add(bytes([hi, lo]).decode("gb2312"))
+            except UnicodeDecodeError:
+                continue
+    return "".join(sorted(chars))
+
+
+def subset_base(
+    dst: Path, extra_cjk: str, full: bool = False, base: Path | None = None
+) -> None:
     from fontTools import subset
 
+    base_path = base or BASE
     opts = subset.Options()
     opts.layout_features = ["*"]
     opts.notdef_outline = True
     opts.glyph_names = True
     stamp = dst.with_suffix(".stamp")
-    want = f"{BASE.stat().st_mtime_ns}:{extra_cjk}"
+    want = f"{base_path.stat().st_mtime_ns}:{extra_cjk}:{full}"
     if dst.exists() and stamp.exists() and stamp.read_text() == want:
         return
-    font = subset.load_font(str(BASE), opts)
+    font = subset.load_font(str(base_path), opts)
     sub = subset.Subsetter(opts)
     unicodes = set(range(0x20, 0x7F))
     unicodes |= {ord(c) for c in FULLWIDTH + extra_cjk}
+    if full:
+        unicodes |= {ord(c) for c in gb2312_chars()}
     sub.populate(unicodes=unicodes)
     sub.subset(font)
     subset.save_font(font, str(dst), opts)
@@ -64,16 +80,17 @@ def add_empty_glyph(font: TTFont, name: str) -> None:
         font.setGlyphOrder(font.getGlyphOrder() + [name])
 
 
-def rename(font: TTFont, family: str, ps: str) -> None:
+def rename(font: TTFont, family: str, ps: str, style: str = "Regular") -> None:
     name = font["name"]
     for rec in list(name.names):
-        if rec.nameID in (1, 3, 4, 6, 16, 17, 21, 22):
+        if rec.nameID in (1, 2, 3, 4, 6, 16, 17, 21, 22):
             name.removeNames(nameID=rec.nameID)
     for platform, enc, lang in ((3, 1, 0x409), (1, 0, 0)):
         name.setName(family, 1, platform, enc, lang)
-        name.setName(f"{family} Regular", 4, platform, enc, lang)
+        name.setName(style, 2, platform, enc, lang)
+        name.setName(f"{family} {style}", 4, platform, enc, lang)
         name.setName(ps, 6, platform, enc, lang)
-        name.setName(f"{family}-Regular-1.0", 3, platform, enc, lang)
+        name.setName(f"{ps}-1.0", 3, platform, enc, lang)
 
 
 class FeaWriter:

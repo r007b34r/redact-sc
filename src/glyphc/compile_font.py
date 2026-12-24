@@ -30,12 +30,23 @@ from .fea import (  # noqa: F401
     subset_base,
 )
 
+DAILY_PATTERNS = frozenset({
+    "credit_code", "passport_hm", "passport", "license_plate",
+    "card_bin_62", "card_bin_4", "card_bin_5", "card_bin_3",
+    "phone", "landline", "date_dash", "date_slash", "date_cn", "ipv4",
+})
+
+
 def build(
     out: Path,
     patterns=None,
     extra_cjk: str = DEFAULT_CJK,
     family: str = "Redact Sans SC",
     ps: str = "RedactSansSC-Regular",
+    profile: str = "full",
+    full_charset: bool = False,
+    base: Path | None = None,
+    style: str = "Regular",
 ) -> Path:
     from .dsl import CompileError
     from .rules_p0 import BOUNDARY_CHARS, PATTERNS
@@ -44,9 +55,11 @@ def build(
 
     patterns = patterns if patterns is not None else PATTERNS
     patterns = [p for p in patterns if p.name not in ("id_card", "bank_card")]
+    if profile == "daily":
+        patterns = [p for p in patterns if p.name in DAILY_PATTERNS]
     out.parent.mkdir(parents=True, exist_ok=True)
     sub_path = out.with_suffix(".subset.ttf")
-    subset_base(sub_path, extra_cjk)
+    subset_base(sub_path, extra_cjk, full=full_charset, base=base)
 
     font = TTFont(str(sub_path))
     cmap = font.getBestCmap() or {}
@@ -173,7 +186,7 @@ def build(
     for t in ("vmtx", "vhea"):
         if t in font:
             del font[t]
-    rename(font, family, ps)
+    rename(font, family, ps, style)
     font["glyf"].glyphOrder = font.getGlyphOrder()
     addOpenTypeFeatures(font, str(fea_path))
     font.save(str(out))

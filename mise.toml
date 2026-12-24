@@ -13,6 +13,19 @@ description = "Compile the font"
 depends = ["setup"]
 run = "PYTHONPATH=src .venv/bin/python -m glyphc.compile_font"
 
+[tasks.build-daily]
+description = "Daily full-charset font: Regular + Bold, format rules only by default"
+depends = ["setup"]
+run = [
+  "PYTHONPATH=src .venv/bin/python -m glyphc.compile_font --out build/RedactSansSC-Daily.ttf --profile daily --full-charset",
+  "PYTHONPATH=src .venv/bin/python -m glyphc.compile_font --out build/RedactSansSC-Daily-Bold.ttf --profile daily --full-charset --base assets/NotoSansSC-Bold.ttf --style Bold --ps RedactSansSC-Daily-Bold",
+]
+
+[tasks.test-daily]
+description = "Daily full-charset font checks"
+depends = ["build-daily"]
+run = ".venv/bin/python tests/test_daily.py"
+
 [tasks.dev]
 description = "Fast developer suite: differential, checksum, features"
 depends = ["build"]
@@ -46,6 +59,8 @@ description = "Release-readiness gate, sequential so the build precedes consumer
 run = """
 set -e
 mise run build
+mise run build-daily
+mise run test-daily
 mise run dev
 mise run eval
 mise run bench
