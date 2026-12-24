@@ -10,10 +10,16 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_l_y_f import Glyph
 
+from .rules_p0 import CONTACT_VERBS, ROLES, SUFFIX_TITLES, SURNAMES
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "assets" / "NotoSansSC-Regular.ttf"
 FULLWIDTH = "０１２３４５６７８９＋－．／：；（）"
-DEFAULT_CJK = "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮北京市朝阳建国街88收货寄京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼"
+DEFAULT_CJK = (
+    "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮北京市朝阳建国街88收货寄"
+    "京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼栋"
+    + "".join(ch for ch in (ROLES + SURNAMES + SUFFIX_TITLES + CONTACT_VERBS) if ch not in "|?()[]")
+)
 
 
 def subset_base(dst: Path, extra_cjk: str) -> None:

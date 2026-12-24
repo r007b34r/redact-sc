@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-MAX_VARIANTS = 400
+MAX_VARIANTS = 800
 
 
 class CompileError(Exception):

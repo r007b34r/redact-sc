@@ -28,7 +28,14 @@ def main() -> int:
     stats = evaluate_bench(rows, PATTERNS)
     for cat, (found, agreed, n) in sorted(stats.items()):
         print(f"{cat:14s} found={found:6.1%} agreed={agreed:6.1%} n={n}")
-    return 0
+    gates = {"__all__": (0.90, 0.97), "address": (0.95, 0.99), "person": (0.30, 0.99)}
+    failed = 0
+    for cat, (min_found, min_agreed) in gates.items():
+        found, agreed, _ = stats.get(cat, (0.0, 0.0, 0))
+        if found < min_found or agreed < min_agreed:
+            failed += 1
+            print(f"GATE FAIL {cat}: found={found:.1%} (min {min_found:.0%}) agreed={agreed:.1%} (min {min_agreed:.0%})")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

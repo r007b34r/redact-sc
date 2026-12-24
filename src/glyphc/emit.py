@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .rules_p0 import VALUE_ONLY
+
 CAT_OF = {
     "field_address": "02", "field_name": "03", "phone": "04", "landline": "04",
     "credit_code": "05", "passport": "05", "passport_hm": "05", "license_plate": "05",
@@ -27,7 +29,11 @@ def emit_pattern(
         lookup_names.append(lname)
         body.append(f"lookup {lname} {{")
         for tokens in by_len[length]:
-            marked = " ".join(f"{t}' lookup tag{cat}" for t in tokens)
+            if name in VALUE_ONLY:
+                parts = [f"{t}' lookup tag{cat}" if t.startswith("@") else f"{t}'" for t in tokens]
+            else:
+                parts = [f"{t}' lookup tag{cat}" for t in tokens]
+            marked = " ".join(parts)
             bare = " ".join(f"{t}'" for t in tokens)
             body.append(f"  ignore sub {alnum_cls} {bare};")
             body.append(f"  ignore sub {bare} {alnum_cls};")

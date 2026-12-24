@@ -19,7 +19,7 @@
 | 统一社会信用代码 / 护照 / 车牌 / 固话 / IPv4 | 字符类规则 | ✅ 100% |
 | 日期（`2026-12-24`、`2026/1/5`、`2026年1月5日`） | 直接上下文规则 | ✅ 100% |
 | 邮箱、http(s) URL | 零宽标记 + 单 lookup 正反向级联（无界长度） | ✅ 100% |
-| 字段式姓名（`姓名：张三`）与地址 | 提示词 + 值域展开 | ✅ |
+| 字段式姓名与地址 | 角色词 ~36 个 + 联系动词/姓氏/称谓 + 结构性省市区路号+栋室 | ✅ |
 | 类别开关 | `ss02` 地址、`ss03` 人名、`ss04` 联系方式、`ss05` 证件、`ss06` 日期、`ss07` 卡片、`ss08` 网络标识 | ✅ 七项全部实测 |
 | 浏览器扩展 | MV3 manifest + 注入 CSS + 字体 | ✅ 可复跑测试 |
 | 本地真脱敏 worker | `worker/redact.mjs`（占位符替换） | ✅ 可复跑测试 |
@@ -50,18 +50,20 @@ ok  invalid luhn card stays readable
 | 类别 | found | agreed |
 |---|---:|---:|
 | phone / id_number / email / bank_card / passport / license_plate | 100.0% | 100.0% |
-| address | 63.5% | 100.0% |
-| person（自由文本人名，P2 未做） | 12.6% | 100.0% |
-| **全部** | **85.5%** | **96.9%** |
+| address（含结构性裸地址） | 100.0% | 100.0% |
+| person（字段式 + 联系动词/姓氏/称谓，裸名待 worker） | 35.3% | 100.0% |
+| **全部** | **94.7%** | **99.0%** |
 
-**5. 逐类别评测**（`mise run eval`）：12 个类别 found / agreed 全 100%。
+**5. 逐类别评测**（`mise run eval`，内置门禁 found/agreed 均 ≥98%，不达标直接失败）：12 个类别全 100%。
 
 **6. 真实浏览器实测**：macOS Chrome 与 Windows 11 Edge（DirectWrite）截图确认黑块。
 Windows 侧暗像素对比 `top=2169 bot=998`。过程中抓到并修掉一个真 bug：
 新增字形没同步 `vmtx`，浏览器 OTS 校验整包拒载字体导致页面“毫无效果”，
 编译产物删除 `vmtx`/`vhea` 后正常（见 `docs/DIRECTWRITE.md`）。
 
-**7. 性能**：1000 行中文混合文本 shaping `0.217 ms/行`（含全部检查与校验位状态机），
+**7. 门禁**：`tests/test_bench.py` 对 pii-bench-zh 设阈值（整体 found≥90% / agreed≥97%、address≥95%、person≥30%），`eval.py` 要求各类 ≥98%，不达标 `mise run verify` 直接红。
+
+**8. 性能**：1000 行中文混合文本 shaping `0.217 ms/行`（含全部检查与校验位状态机），
 字体 339 KB，`mise run bench` 有 500 ms 阈值回归门禁。
 
 ## 怎么工作
@@ -115,7 +117,7 @@ docs/         BENCH.md · DIRECTWRITE.md · SCENARIOS.md · PAPERS.md · LIMITS.
 
 - **不是脱敏**：DOM、剪贴板、搜索、无障碍树、PDF 文本层保留原文，需叠加 worker。
 - 排版引擎按视觉行 shaping，跨行折行的号码会断链；字体回退、`calt` 被关闭会失效。
-- 自由文本人名召回 12.6%（字段式姓名可用），地址 63.5%。
+- 自由文本裸人名召回 35.3%（字段式姓名可用；裸名交 worker NER 兜底），地址 100%。
 - GitHub 侧 CI 自动探测到的是父项目基线，本会话用 `mise.toml` 把五个 verb 映射到本项目真实门禁。
 
 ## 许可

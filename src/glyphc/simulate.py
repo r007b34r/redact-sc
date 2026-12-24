@@ -7,7 +7,7 @@ opaque, like block glyphs) so later families cannot see through them.
 from __future__ import annotations
 
 from .dsl import Pattern
-from .rules_p0 import BOUNDARY_CHARS
+from .rules_p0 import BOUNDARY_CHARS, VALUE_ONLY
 from .unbounded import simulate_email, simulate_url
 
 ID_WEIGHTS = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
@@ -83,6 +83,7 @@ def find_spans(
         variants = sorted(pat.sequences(), key=len, reverse=True)
         i = 0
         while i < len(buf):
+            matched_seq: tuple[frozenset[str], ...] = ()
             hit = None
             for seq in variants:
                 n = len(seq)
@@ -96,12 +97,22 @@ def find_spans(
                     if i + n < len(buf) and buf[i + n] in BOUNDARY_CHARS:
                         continue
                 hit = (i, i + n)
+                matched_seq = seq
                 break
             if hit:
-                spans.append((hit[0], hit[1], pat.name))
-                for k in range(hit[0], hit[1]):
-                    buf[k] = "\x00"
-                i = hit[1]
+                a, b = hit
+                if pat.name in VALUE_ONLY:
+                    seq = matched_seq
+                    chosen = [k for k, cl in enumerate(seq) if len(cl) > 1] or list(range(len(seq)))
+                else:
+                    chosen = list(range(b - a))
+                painted = set()
+                for k in chosen:
+                    painted.add(a + k)
+                    buf[a + k] = "\x00"
+                for pos in sorted(painted):
+                    spans.append((pos, pos + 1, pat.name))
+                i = b
             else:
                 i += 1
     spans += simulate_email(buf)

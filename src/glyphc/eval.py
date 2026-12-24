@@ -29,11 +29,11 @@ LABELLED: list[tuple[str, str, list[tuple[int, int]]]] = [
     ("landline", "固话010-12345678", [(2, 14)]),
     ("date", "日期2026-12-24与2026年1月5日", [(2, 12), (13, 22)]),
     ("ipv4", "IP 192.168.1.1", [(3, 14)]),
-    ("field_name", "姓名：张三，收件人李四", [(0, 5), (6, 11)]),
+    ("field_name", "姓名：张三，收件人李四", [(3, 5), (9, 11)]),
     # negatives: must stay clean
     ("negative", "138001380001", []),
     ("negative", "订单号A1234567890123456X", [(3, 21)]),
-    ("address", "地址：北京市朝阳区建国路88号", [(0, 15)]),
+    ("address", "地址：北京市朝阳区建国路88号", [(3, 15)]),
     ("email", "邮箱 alice@example.com", [(3, 20)]),
     ("email", "邮箱 a@b.c", [(3, 8)]),
     ("url", "地址 https://example.com/a?x=1", [(3, 28)]),
@@ -73,9 +73,13 @@ def evaluate() -> dict[str, tuple[float, float, int]]:
 
 def main() -> int:
     print(f"{'category':12s} {'found':>7s} {'agreed':>7s} {'labelled':>8s}")
+    bad = 0
     for cat, (found, agreed, n) in sorted(evaluate().items()):
         print(f"{cat:12s} {found:7.1%} {agreed:7.1%} {n:8d}")
-    return 0
+        if found < 0.98 or agreed < 0.98:
+            bad += 1
+            print(f"GATE FAIL {cat}: needs found>=98% agreed>=98%")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
