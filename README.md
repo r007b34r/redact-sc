@@ -7,6 +7,20 @@
 文字本身没有被修改，复制、搜索、页面源码、无障碍树、PDF 文本层里还是原文，
 那部分交给项目里的 worker 处理。
 
+## 对 SkyDive 类读屏应用的防护
+
+SkyDive 这一类应用（桌面 AI 助手、屏幕理解 agent、截图 OCR 工具、字幕和翻译取词插件）
+的共同点是周期截屏，再把像素里的文字交给 OCR 或视觉模型。它们拿不到进程内存、
+也不读网页 DOM，能看见的只有渲染结果的像素。只要被读屏窗口里的文字用了
+`Redact Sans SC`（浏览器里一条 `@font-face`，或系统范围装一套字体），
+截屏到的是黑块，模型读到的也是黑块，原号码不会进入提示词或日志。
+
+适用面：共享屏幕、录屏回放、桌面助手侧边栏、截图问答、远程协助、投屏。
+不适用：读 DOM、无障碍树、剪贴板或磁盘的采集方式，那要靠 worker 做数据层删除。
+
+打开仓库 Topics 里的关键词：`font` `pii` `privacy` `redaction` `opentype` `gsub`
+`chinese` `harfbuzz` `anti-screen-reading` `screen-sharing` `ai-privacy` `data-masking`。
+
 ## 支持范围与实测
 
 规则来自手写的字符类正则、有界长度、前后边界，加上几个用字形状态机实现的校验位。
