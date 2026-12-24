@@ -10,11 +10,16 @@ Buffer = hb.Buffer  # type: ignore[attr-defined]
 shape = hb.shape  # type: ignore[attr-defined]
 
 
-def shape_ids(data: bytes, text: str) -> list[int]:
+def shape_infos(data: bytes, text: str) -> list[tuple[int, int]]:
+    """(glyph id, cluster) pairs in visual order."""
     face = Face(data)
     font = Font(face)
     buf = Buffer()
     buf.add_str(text)
     buf.guess_segment_properties()
     shape(font, buf)
-    return [i.codepoint for i in buf.glyph_infos]
+    return [(i.codepoint, i.cluster) for i in buf.glyph_infos]
+
+
+def shape_ids(data: bytes, text: str) -> list[int]:
+    return [g for g, _ in shape_infos(data, text)]

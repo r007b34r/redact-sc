@@ -1,0 +1,205 @@
+"""Compile rule patterns into a GSUB-based TT font.
+
+Usage (from repo root):
+    .venv/bin/python -m src.glyphc.compile_font [--out build/RedactSansSC.ttf]
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import sys
+from pathlib import Path
+
+from fontTools.feaLib.builder import addOpenTypeFeatures
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._g_l_y_f import Glyph
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = ROOT / "assets" / "NotoSansSC-Regular.ttf"
+FULLWIDTH = "０１２３４５６７８９＋－．／：；（）"
+DEFAULT_CJK = "姓名联系人收件电话年月日张三四李王五小明省市区路号室公司地址邮"
+
+
+def subset_base(dst: Path, extra_cjk: str) -> None:
+    from fontTools import subset
+
+    opts = subset.Options()
+    opts.layout_features = ["*"]
+    opts.notdef_outline = True
+    opts.glyph_names = True
+    if dst.exists() and dst.stat().st_mtime >= BASE.stat().st_mtime:
+        return
+    font = subset.load_font(str(BASE), opts)
+    sub = subset.Subsetter(opts)
+    unicodes = set(range(0x20, 0x7F))
+    unicodes |= {ord(c) for c in FULLWIDTH + extra_cjk}
+    sub.populate(unicodes=unicodes)
+    sub.subset(font)
+    subset.save_font(font, str(dst), opts)
+
+
+def add_block_glyph(font: TTFont, name: str, advance: int) -> None:
+    pen = TTGlyphPen(None)
+    x0, x1, y0, y1 = 60, advance - 60, 80, 800
+    pen.moveTo((x0, y0))
+    pen.lineTo((x0, y1))
+    pen.lineTo((x1, y1))
+    pen.lineTo((x1, y0))
+    pen.closePath()
+    font["glyf"][name] = pen.glyph()
+    font["hmtx"][name] = (advance, 0)
+    if name not in font.getGlyphOrder():
+        font.setGlyphOrder(font.getGlyphOrder() + [name])
+
+
+def rename(font: TTFont, family: str, ps: str) -> None:
+    name = font["name"]
+    for rec in list(name.names):
+        if rec.nameID in (1, 3, 4, 6, 16, 17, 21, 22):
+            name.removeNames(nameID=rec.nameID)
+    for platform, enc, lang in ((3, 1, 0x409), (1, 0, 0)):
+        name.setName(family, 1, platform, enc, lang)
+        name.setName(f"{family} Regular", 4, platform, enc, lang)
+        name.setName(ps, 6, platform, enc, lang)
+        name.setName(f"{family}-Regular-1.0", 3, platform, enc, lang)
+
+
+class FeaWriter:
+    def __init__(self, cmap: dict[int, str]):
+        self.cmap = cmap
+        self.classes: dict[frozenset[str], str] = {}
+        self.lines: list[str] = []
+        self.seq = 0
+
+    def names_for(self, chars: frozenset[str]) -> list[str]:
+        out = []
+        for c in sorted(chars):
+            g = self.cmap.get(ord(c))
+            if g is not None and g not in out:
+                out.append(g)
+        return out
+
+    def cls(self, chars: frozenset[str]) -> str:
+        key = frozenset(c for c in chars if ord(c) in self.cmap)
+        if key in self.classes:
+            return self.classes[key]
+        name = f"@c{self.seq}"
+        self.seq += 1
+        self.classes[key] = name
+        self.lines.append(f"{name} = [{' '.join(self.names_for(key))}];")
+        return name
+
+
+def build(
+    out: Path,
+    patterns=None,
+    extra_cjk: str = DEFAULT_CJK,
+    family: str = "Redact Sans SC",
+    ps: str = "RedactSansSC-Regular",
+) -> Path:
+    from .dsl import CompileError
+    from .rules_p0 import BOUNDARY_CHARS, PATTERNS
+
+    patterns = patterns if patterns is not None else PATTERNS
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sub_path = out.with_suffix(".subset.ttf")
+    subset_base(sub_path, extra_cjk)
+
+    font = TTFont(str(sub_path))
+    cmap = font.getBestCmap() or {}
+    writer = FeaWriter(cmap)
+
+    # collect every glyph that can appear in a painted position, group by width
+    painted: set[str] = set()
+    rendered: list[tuple[str, list[str]]] = []  # (pattern name, list of class tokens)
+    for pat in patterns:
+        variants = []
+        for seq in pat.sequences():
+            tokens = []
+            ok = True
+            for chars in seq:
+                names = writer.names_for(frozenset(chars))
+                if not names:
+                    ok = False
+                    break
+                painted.update(names)
+                tokens.append(" ".join(names) if len(names) == 1 else writer.cls(frozenset(chars)))
+            if ok:
+                variants.append(tokens)
+        if not variants:
+            raise CompileError(f"pattern {pat.name} has no renderable variants in subset")
+        rendered.append((pat.name, variants))
+
+    # block glyph per distinct advance width
+    widths = sorted({font["hmtx"][g][0] for g in painted})
+    block_of: dict[int, str] = {}
+    for w in widths:
+        name = f"blk{w}"
+        add_block_glyph(font, name, w)
+        block_of[w] = name
+
+    alnum_cls = writer.cls(frozenset(c for c in BOUNDARY_CHARS))
+
+    head = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", ""]
+    body: list[str] = []
+    body.append("lookup paint {")
+    for g in sorted(painted):
+        body.append(f"  sub {g} by {block_of[font['hmtx'][g][0]]};")
+    body.append("} paint;")
+    body.append("")
+
+    # one lookup per variant: ignore rules are lookup-wide, so a shorter
+    # variant inside the same lookup would block longer ones at the same spot
+    lookup_names: list[str] = []
+    for name, variants in rendered:
+        for k, tokens in enumerate(sorted(variants, key=len, reverse=True)):
+            lname = f"pat_{name}_{k}"
+            lookup_names.append(lname)
+            body.append(f"lookup {lname} {{")
+            marked = " ".join(f"{t}' lookup paint" for t in tokens)
+            bare = " ".join(f"{t}'" for t in tokens)
+            body.append(f"  ignore sub {alnum_cls} {bare};")
+            body.append(f"  ignore sub {bare} {alnum_cls};")
+            body.append(f"  sub {marked};")
+            body.append(f"}} {lname};")
+            body.append("")
+
+    feature = ["feature calt {"]
+    feature += [f"  lookup {ln};" for ln in lookup_names]
+    feature.append("} calt;")
+    feature += ["feature rlig {"]
+    feature += [f"  lookup {ln};" for ln in lookup_names]
+    feature.append("} rlig;")
+
+    fea = "\n".join(head + writer.lines + ["", *body, *feature, ""])
+    fea_path = out.with_suffix(".fea")
+    fea_path.write_text(fea)
+    rename(font, family, ps)
+    font["glyf"].glyphOrder = font.getGlyphOrder()
+    addOpenTypeFeatures(font, str(fea_path))
+    font.save(str(out))
+    info = {
+        "block_gids": sorted(font.getGlyphOrder().index(n) for n in block_of.values()),
+        "num_glyphs": len(font.getGlyphOrder()),
+        "patterns": [n for n, _ in rendered],
+    }
+    info_path = out.with_suffix(".meta.json")
+    import json
+
+    info_path.write_text(json.dumps(info, ensure_ascii=False, indent=2))
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(ROOT / "build" / "RedactSansSC.ttf"))
+    args = ap.parse_args(argv)
+    p = build(Path(args.out))
+    print(f"wrote {p} ({p.stat().st_size} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
