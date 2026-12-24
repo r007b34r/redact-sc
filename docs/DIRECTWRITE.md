@@ -39,3 +39,24 @@ MODE=--headless exit=1002 shot=False err=
 1. 改用 `cmd /c start /wait` 或 Plan B：在 VM 会话内（登录桌面）跑截图脚本。
 2. 或用 PowerShell `Add-Type` P/Invoke `DWriteCreateFactory` + `IDWriteTextLayout`
    直接读字形 run 与 DirectWrite 的结果，绕开 Edge。
+
+
+## 已定位并修复（根因）
+
+浏览器用 OTS 校验字体。新增几百个字形后只更新了 hmtx，没同步 vmtx，OTS 报：
+
+    OTS parsing error: vmtx: Failed to read side bearing 206
+    Failed to decode downloaded font: RedactSansSC.ttf
+
+浏览器整包拒载字体，回退系统字体，页面看起来毫无效果。修复：编译产物删除 vmtx/vhea。
+
+## 实测结果（Windows 11 + Edge，DirectWrite）
+
+页面两行「电话13800138000」：上行 Redact Sans SC，下行 Arial。
+Edge headless 截图 760x260，每 2px 采样暗像素：
+
+    USER=DOOMC8BD\doom
+    edge_exit=0 shot=True
+    top=2169 bot=998 size=760x260
+
+上行黑块暗像素 2169，下行 998，证实 DirectWrite shaping 执行了 GSUB 规则。
